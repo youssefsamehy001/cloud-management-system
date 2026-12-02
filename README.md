@@ -30,6 +30,12 @@ Course project — Cloud Computing and Networking.
 
 ## Quick start
 
+On Windows, double-click **`start.bat`**. The first time, it creates the Python
+environment and installs the libraries; it starts Docker Desktop if needed and
+opens the app in your browser. Close its window to stop the app.
+
+Or by hand:
+
 ```
 python -m venv .venv
 .venv\Scripts\activate          # Linux/macOS: source .venv/bin/activate
