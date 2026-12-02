@@ -81,7 +81,13 @@ def test_tc_a09_unknown_endpoint_is_json_404(client):
     assert r.status_code == 404 and r.get_json()["ok"] is False
 
 
-def test_tc_a10_command_history_is_recorded(client, tmp_path):
-    client.get("/api/status")
-    hist = client.get("/api/history").get_json()["data"]
-    assert any(h["command"].startswith("docker version") for h in hist) or hist == []
+def test_tc_a10_command_history_is_recorded(client):
+    import sys
+    from cms import runner
+    last = (runner.history() or [{"id": 0}])[-1]["id"]
+    runner.run([sys.executable, "-c", "print('hello from cms')"])
+    with pytest.raises(CommandError):
+        runner.run([sys.executable, "-c", "import sys; sys.exit(3)"])
+    hist = client.get(f"/api/history?since={last}").get_json()["data"]
+    assert [h["ok"] for h in hist] == [True, False]
+    assert "hello from cms" in hist[0]["output"] and hist[1]["returncode"] == 3
