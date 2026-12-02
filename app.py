@@ -17,7 +17,7 @@ import webbrowser
 
 from flask import Flask, jsonify, render_template, request
 
-from cms import __version__, docker_manager as dm, runner, validators
+from cms import __version__, docker_manager as dm, runner, team, validators
 from cms.runner import CommandError
 from cms.validators import ValidationError
 from cms.vm_manager import VMManager, config_from_dict, find_tool, kvm_available, parse_config_text
@@ -47,6 +47,10 @@ def create_app(data_dir: str = DATA_DIR) -> Flask:
     @app.errorhandler(ValidationError)
     def _validation(exc):
         return jsonify({"ok": False, "error": str(exc), "kind": "validation"}), 400
+
+    @app.errorhandler(team.PasswordError)
+    def _password(exc):
+        return jsonify({"ok": False, "error": str(exc), "kind": "password"}), 403
 
     @app.errorhandler(CommandError)
     def _command(exc):
@@ -102,6 +106,22 @@ def create_app(data_dir: str = DATA_DIR) -> Flask:
     def api_history_clear():
         runner.clear_history()
         return ok()
+
+    # ------------------------------------------------------------------- team
+    @app.get("/api/team")
+    def api_team():
+        return ok(team.load(data_dir))
+
+    @app.post("/api/team/unlock")
+    def api_team_unlock():
+        team.check_password(body().get("password"))
+        return ok({"unlocked": True})
+
+    @app.put("/api/team")
+    def api_team_save():
+        data = body()
+        team.check_password(data.pop("password", None))
+        return ok(team.save(data_dir, data))
 
     # -------------------------------------------------------------------- VMs
     @app.get("/api/vms")

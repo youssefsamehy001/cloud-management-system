@@ -80,7 +80,7 @@ def test_tc_vm11_qemu_command_line(vms, monkeypatch):
                    iso="/i/a.iso", display="vnc", vnc_display=3)
     cmd = vms.build_command(rec)
     joined = " ".join(cmd)
-    assert "-smp 2" in joined and "-m 1024" in joined and "accel=tcg" in joined
+    assert "-smp 2" in joined and "-m 1024" in joined and "-machine pc,accel=tcg" in joined
     assert "-cdrom /i/a.iso" in joined and "-vnc 127.0.0.1:3" in joined
 
 

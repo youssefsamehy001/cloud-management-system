@@ -432,8 +432,21 @@
   $("#img-table").addEventListener("click", (e) => {
     const run = e.target.closest("[data-run]"), copy = e.target.closest("[data-copy]");
     if (run) { $("#run-form").elements.image.value = run.dataset.run; location.hash = "#containers"; setTimeout(() => $("#run-form").elements.name.focus(), 50); }
-    if (copy) navigator.clipboard?.writeText(copy.dataset.copy).then(() => toast("Copied", copy.dataset.copy));
+    if (copy) copyText(copy.dataset.copy);
   });
+  async function copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      // Clipboard API refused (no permission or not focused): fall back to a hidden textarea.
+      const ta = Object.assign(document.createElement("textarea"), { value: text });
+      ta.style.cssText = "position:absolute;left:-9999px";
+      document.body.appendChild(ta); ta.select();
+      const ok = document.execCommand("copy"); ta.remove();
+      if (!ok) return toast("Could not copy", `Select and copy it yourself: ${text}`, "err");
+    }
+    toast("Copied", text);
+  }
   function fillImageOptions() { $("#image-options").innerHTML = state.images.map((i) => `<option value="${esc(i.reference)}">`).join(""); }
 
   // ----------------------------------------------------------- Containers
@@ -555,7 +568,117 @@
     } catch {} finally { polling = false; }
   }
 
+  // ----------------------------------------------------------------- Team
+  const teamDialog = $("#team-dialog"), teamForm = $("#team-form"), memberRows = $("#member-rows");
+  let team = null;
+  const initials = (name) => name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+
+  function renderTeam() {
+    if (!team) return;
+    const n = team.members.length;
+    $("#team-count").textContent = n || "";
+    const meta = [team.project, team.course, team.supervisor && `Supervised by ${team.supervisor}`].filter(Boolean);
+    $("#team-meta").textContent = meta.join(" · ");
+    $("#team-list").innerHTML = n
+      ? team.members.map((m) => `<div class="member"><span class="avatar" aria-hidden="true">${esc(initials(m.name))}</span>
+          <div><b dir="auto">${esc(m.name)}</b>${m.student_id ? `<code>${esc(m.student_id)}</code>` : ""}</div></div>`).join("")
+      : `<div class="empty-state">${icon("users")}<strong>No team members yet</strong><span>Add the names of the people who built this project.</span>
+         <button class="btn primary" type="button" data-open-team>${icon("plus")}Add team members</button></div>`;
+  }
+  async function loadTeam() {
+    try { team = await api("GET", "/api/team"); renderTeam(); } catch {}
+  }
+  function memberRow(m = { name: "", student_id: "" }) {
+    const li = document.createElement("li");
+    li.innerHTML = `<input name="m-name" dir="auto" maxlength="60" placeholder="Full name" aria-label="Member name" value="${esc(m.name)}">
+      <input name="m-id" class="mono" maxlength="20" placeholder="2021xxxx" aria-label="Student ID" value="${esc(m.student_id)}">
+      <button class="btn ghost icon" type="button" data-remove aria-label="Remove member" title="Remove">${icon("trash")}</button>`;
+    memberRows.appendChild(li);
+    return li;
+  }
+  // The password is checked by the server; the page only remembers it until it is reloaded.
+  let teamPassword = null;
+  const pwDialog = $("#pw-dialog"), pwForm = $("#pw-form"), pwInput = $("#pw-input"), pwError = $("#pw-error");
+  function askTeamPassword() {
+    if (teamPassword) return openTeamEditor();
+    pwInput.value = ""; pwError.hidden = true;
+    pwDialog.showModal(); pwInput.focus();
+  }
+  $("#pw-cancel").addEventListener("click", () => pwDialog.close());
+  pwInput.addEventListener("input", () => { pwError.hidden = true; });
+  pwForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const password = pwInput.value;
+    if (!password) { pwError.textContent = "Enter the password."; pwError.hidden = false; return pwInput.focus(); }
+    busy(e.submitter, async () => {
+      try {
+        await api("POST", "/api/team/unlock", { password });
+        teamPassword = password;
+        pwDialog.close();
+        openTeamEditor();
+      } catch (err) {
+        pwError.textContent = err.message; pwError.hidden = false;
+        pwDialog.classList.remove("shake"); void pwDialog.offsetWidth; pwDialog.classList.add("shake");
+        pwInput.select();
+      }
+    });
+  });
+
+  function openTeamEditor() {
+    const t = team || { project: "", course: "", supervisor: "", members: [] };
+    teamForm.elements.project.value = t.project;
+    teamForm.elements.course.value = t.course;
+    teamForm.elements.supervisor.value = t.supervisor;
+    memberRows.innerHTML = "";
+    (t.members.length ? t.members : [undefined, undefined]).forEach((m) => memberRow(m));
+    $("#team-error").hidden = true;
+    teamDialog.showModal();
+    (memberRows.querySelector("input[name=m-name]:placeholder-shown") || teamForm.elements.project).focus();
+  }
+  $("#team-btn").addEventListener("click", askTeamPassword);
+  $("#team-edit").addEventListener("click", askTeamPassword);
+  $("#team-list").addEventListener("click", (e) => { if (e.target.closest("[data-open-team]")) askTeamPassword(); });
+  $("#team-close").addEventListener("click", () => teamDialog.close());
+  $("#team-cancel").addEventListener("click", () => teamDialog.close());
+  $("#add-member").addEventListener("click", () => {
+    if (memberRows.children.length >= 12) return showTeamError("A team can have at most 12 members.");
+    memberRow().querySelector("input").focus();
+  });
+  memberRows.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-remove]");
+    if (b) { b.closest("li").remove(); if (!memberRows.children.length) memberRow(); }
+  });
+  memberRows.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && e.target.name === "m-id") { e.preventDefault(); memberRow().querySelector("input").focus(); }
+  });
+  function showTeamError(msg) { const el = $("#team-error"); el.textContent = msg; el.hidden = false; }
+  teamForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    $("#team-error").hidden = true;
+    const members = [...memberRows.children].map((li) => ({
+      name: li.querySelector("[name=m-name]").value.trim(),
+      student_id: li.querySelector("[name=m-id]").value.trim(),
+    })).filter((m) => m.name || m.student_id);
+    const missing = members.findIndex((m) => !m.name);
+    if (missing >= 0) {
+      memberRows.querySelectorAll("[name=m-name]").forEach((i) => { if (!i.value.trim() && i.closest("li").querySelector("[name=m-id]").value.trim()) i.focus(); });
+      return showTeamError(`Member ${missing + 1} has an ID but no name.`);
+    }
+    const body = { password: teamPassword, project: teamForm.elements.project.value, course: teamForm.elements.course.value, supervisor: teamForm.elements.supervisor.value, members };
+    busy(e.submitter, async () => {
+      try {
+        team = await api("PUT", "/api/team", body);
+        renderTeam(); teamDialog.close();
+        toast("Team saved", team.members.length ? `${team.members.length} member${team.members.length > 1 ? "s" : ""}` : "No members listed");
+      } catch (err) {
+        if (/password/i.test(err.message)) { teamPassword = null; teamDialog.close(); toast("Password needed", "Unlock the team again to save your changes.", "err"); }
+        else showTeamError(err.message);
+      }
+    });
+  });
+
   // ----------------------------------------------------------------- boot
+  loadTeam();
   updateVmPreview();
   loadStatus().then(route);
   setInterval(loadStatus, 15000);

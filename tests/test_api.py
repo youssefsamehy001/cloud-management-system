@@ -91,3 +91,37 @@ def test_tc_a10_command_history_is_recorded(client):
     hist = client.get(f"/api/history?since={last}").get_json()["data"]
     assert [h["ok"] for h in hist] == [True, False]
     assert "hello from cms" in hist[0]["output"] and hist[1]["returncode"] == 3
+
+
+def test_tc_a11_team_defaults_and_save(client):
+    team = client.get("/api/team").get_json()["data"]
+    assert team["members"] == [] and team["supervisor"] == "Dr. Mohamed ElGazzar"
+    r = client.put("/api/team", json={"password": "12345", "project": "Cloud Management System", "course": "Cloud Computing",
+                                      "supervisor": "Dr. Mohamed ElGazzar",
+                                      "members": [{"name": "  Youssef   Ahmed ", "student_id": "2021001"},
+                                                  {"name": "يوسف أحمد", "student_id": ""},
+                                                  {"name": "", "student_id": ""}]})
+    assert r.status_code == 200
+    saved = client.get("/api/team").get_json()["data"]["members"]
+    assert saved == [{"name": "Youssef Ahmed", "student_id": "2021001"}, {"name": "يوسف أحمد", "student_id": ""}]
+
+
+def test_tc_a12_team_validation(client):
+    r = client.put("/api/team", json={"password": "12345", "members": [{"name": "", "student_id": "123"}]})
+    assert r.status_code == 400 and "no name" in r.get_json()["error"]
+    r = client.put("/api/team", json={"password": "12345", "members": [{"name": "<script>"}]})
+    assert r.status_code == 400
+    r = client.put("/api/team", json={"password": "12345", "members": [{"name": f"M{i}"} for i in range(13)]})
+    assert r.status_code == 400 and "at most 12" in r.get_json()["error"]
+
+
+def test_tc_a13_team_needs_password(client):
+    assert client.post("/api/team/unlock", json={"password": "12345"}).status_code == 200
+    for bad in ({"password": "1234"}, {"password": ""}, {}):
+        r = client.post("/api/team/unlock", json=bad)
+        assert r.status_code == 403 and "Wrong password" in r.get_json()["error"]
+    r = client.put("/api/team", json={"password": "wrong", "members": [{"name": "Intruder"}]})
+    assert r.status_code == 403
+    r = client.put("/api/team", json={"members": [{"name": "Intruder"}]})
+    assert r.status_code == 403
+    assert client.get("/api/team").get_json()["data"]["members"] == []

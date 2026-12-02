@@ -139,7 +139,12 @@ def base_image():
     for ref in ("localbase:1.0", "busybox:latest", "alpine:latest"):
         if subprocess.run(["docker", "image", "inspect", ref], capture_output=True).returncode == 0:
             return ref
-    pytest.skip("No small base image available locally")
+    # Otherwise any local alpine or busybox image will do (e.g. alpine:3.20).
+    out = subprocess.run(["docker", "images", "--format", "{{.Repository}}:{{.Tag}}"], capture_output=True, text=True).stdout
+    for ref in out.split():
+        if ref.split(":")[0] in ("alpine", "busybox") and not ref.endswith(":<none>"):
+            return ref
+    pytest.skip("No small base image available locally (run: docker pull alpine)")
 
 
 @requires_docker

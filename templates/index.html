@@ -31,6 +31,7 @@
       <a href="#hub" data-page="hub"><svg><use href="#i-cloud"/></svg>Docker Hub</a>
     </nav>
     <div class="sidebar-foot">
+      <button class="team-btn" id="team-btn" type="button"><svg><use href="#i-users"/></svg><span>Project team</span><em id="team-count"></em></button>
       <div class="engine" id="engine-docker"><span class="led"></span><span>Docker</span><em>checking</em></div>
       <div class="engine" id="engine-qemu"><span class="led"></span><span>QEMU</span><em>checking</em></div>
     </div>
@@ -67,6 +68,17 @@
           <a class="quick-item" href="#dockerfile"><svg><use href="#i-file"/></svg><span><strong>Write a Dockerfile</strong><em>Start from a template</em></span></a>
           <a class="quick-item" href="#build"><svg><use href="#i-hammer"/></svg><span><strong>Build an image</strong><em>From any Dockerfile</em></span></a>
           <a class="quick-item" href="#hub"><svg><use href="#i-cloud"/></svg><span><strong>Find images on Docker Hub</strong><em>Search and pull</em></span></a>
+        </div>
+
+        <div class="panel team-panel" id="team-panel">
+          <div class="panel-head">
+            <div>
+              <h2>Project team</h2>
+              <p class="muted small" id="team-meta"></p>
+            </div>
+            <button class="btn" type="button" id="team-edit"><svg><use href="#i-lock"/></svg>Edit team</button>
+          </div>
+          <div id="team-list" class="team-list"></div>
         </div>
       </section>
 
@@ -291,6 +303,47 @@ CMD ["echo", "Hello from the Cloud Management System"]
 
 <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
 
+<dialog id="pw-dialog" class="confirm pw-dialog" aria-labelledby="pw-title">
+  <form id="pw-form" novalidate>
+    <div class="pw-icon" aria-hidden="true"><svg><use href="#i-lock"/></svg></div>
+    <h3 id="pw-title">Enter the team password</h3>
+    <p>Only project members can change the team and supervisor.</p>
+    <label class="field"><span>Password</span>
+      <input type="password" name="password" id="pw-input" autocomplete="current-password" required>
+    </label>
+    <p class="field-error" id="pw-error" hidden></p>
+    <div class="confirm-actions">
+      <button class="btn ghost" type="button" id="pw-cancel">Cancel</button>
+      <button class="btn primary" type="submit"><svg><use href="#i-lock"/></svg>Unlock</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="team-dialog" class="team-dialog" aria-labelledby="team-dialog-title">
+  <form id="team-form" novalidate>
+    <div class="team-dialog-head">
+      <h3 id="team-dialog-title">Project team</h3>
+      <button class="btn ghost icon" type="button" id="team-close" aria-label="Close"><svg><use href="#i-x"/></svg></button>
+    </div>
+    <div class="row">
+      <label class="field grow"><span>Project name</span><input name="project" dir="auto" maxlength="80" autocomplete="off"></label>
+      <label class="field grow"><span>Course</span><input name="course" dir="auto" maxlength="80" autocomplete="off"></label>
+    </div>
+    <label class="field"><span>Supervisor</span><input name="supervisor" dir="auto" maxlength="60" autocomplete="off"></label>
+    <div class="field">
+      <span>Team members</span>
+      <div class="member-head" aria-hidden="true"><span>Name</span><span>Student ID <em>optional</em></span><span></span></div>
+      <ol class="member-rows" id="member-rows"></ol>
+      <button class="btn ghost add-member" type="button" id="add-member"><svg><use href="#i-plus"/></svg>Add member</button>
+    </div>
+    <p class="field-error" id="team-error" hidden></p>
+    <div class="confirm-actions">
+      <button class="btn ghost" type="button" id="team-cancel">Cancel</button>
+      <button class="btn primary" type="submit"><svg><use href="#i-save"/></svg>Save team</button>
+    </div>
+  </form>
+</dialog>
+
 <dialog id="confirm" class="confirm">
   <form method="dialog">
     <h3 id="confirm-title"></h3>
@@ -328,6 +381,10 @@ CMD ["echo", "Hello from the Cloud Management System"]
     <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 4 2.4 5 5.4.7-4 3.8 1 5.4L12 16.3 7.2 18.9l1-5.4-4-3.8 5.4-.7z"/></symbol>
     <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="1.5"/><path d="M15.5 8.5V6A1.5 1.5 0 0 0 14 4.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 19.5c.6-3.4 3.2-5.5 6.5-5.5s5.9 2.1 6.5 5.5"/><path d="M15.5 4.7a3.5 3.5 0 0 1 0 6.6M18 14.4c2 .7 3.2 2.5 3.5 5.1"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4.5 19.5h4l10-10a2.8 2.8 0 0 0-4-4l-10 10z"/><path d="m13.5 6.5 4 4"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
     <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17h.01"/></symbol>
   </defs>
 </svg>

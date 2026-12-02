@@ -368,10 +368,15 @@ class VMManager:
 
     def build_command(self, rec: VMRecord) -> list[str]:
         accel = self._resolve_accel(rec.accel)
+        # Without hardware acceleration (TCG) the emulated q35 chipset is too slow
+        # for the Linux kernel's IO-APIC timer check, which then panics
+        # ("IO-APIC + timer doesn't work"). The classic i440FX "pc" machine
+        # boots reliably under TCG; q35 is used when KVM/WHPX is available.
+        machine = "q35" if accel in ("kvm", "whpx") else "pc"
         cmd = [
             qemu_system(),
             "-name", rec.name,
-            "-machine", f"q35,accel={accel}",
+            "-machine", f"{machine},accel={accel}",
             "-smp", str(rec.cpus),
             "-m", str(rec.memory_mb),
             "-drive", f"file={rec.disk_path},format=qcow2,if=virtio",
