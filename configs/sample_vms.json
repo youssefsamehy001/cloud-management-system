@@ -1,0 +1,19 @@
+{
+  "vms": [
+    {
+      "name": "web-server",
+      "cpus": 2,
+      "memory": "2G",
+      "disk": "20G",
+      "display": "headless"
+    },
+    {
+      "name": "db-server",
+      "cpus": 1,
+      "memory": 1024,
+      "disk": 10,
+      "display": "headless",
+      "start": false
+    }
+  ]
+}

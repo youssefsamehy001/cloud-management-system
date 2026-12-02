@@ -1,0 +1,21 @@
+Performance measurements - Cloud Management System 1.0.0
+Host: Linux, 2 vCPU, 7.8 GB RAM, Docker 29.9.3, QEMU (TCG, no KVM). Times are wall-clock.
+Note: "Docker stop" waits the full 10 s grace period because the test container runs `sleep` as PID 1,
+which ignores SIGTERM; Docker then sends SIGKILL. Containers whose process handles SIGTERM stop in well under 1 s.
+Fix applied: "Run container" now starts containers with --init; the same stop then takes 184 ms.
+
+VM create (qemu-img, 20 GB qcow2)          median      8.5 ms   min      7.5   max      9.9   (n=5)
+VM start (until process confirmed)         median   1003.5 ms   min   1001.8   max   1003.6   (n=5)
+VM list with status                         median      0.1 ms   min      0.1   max      0.2   (n=5)
+VM stop (graceful SIGTERM)                 median      4.0 ms   min      3.9   max      8.3   (n=5)
+VM delete (disk removed)                   median      1.4 ms   min      0.7   max      1.4   (n=5)
+Docker list images                         median     45.9 ms   min     42.2   max     52.5   (n=5)
+Docker search local images                 median     43.8 ms   min     40.5   max     56.9   (n=5)
+Docker list running containers             median     43.2 ms   min     35.7   max     50.6   (n=5)
+Docker build (small image, cached)         median    323.4 ms   min    277.1   max    372.3   (n=5)
+Docker build (no cache)                    median    300.9 ms   min    296.9   max    308.7   (n=3)
+Docker run container (detached)            median    155.2 ms   min    146.7   max    174.9   (n=5)
+Docker stop container                      median  10193.1 ms   min  10155.7   max  10208.6   (n=5)
+API GET /api/status                        median     29.9 ms   min     26.1   max     35.3   (n=10)
+API GET /api/images                        median     50.9 ms   min     39.7   max     56.7   (n=10)
+API POST /api/vms (invalid input, 400)     median      0.2 ms   min      0.2   max      0.7   (n=10)

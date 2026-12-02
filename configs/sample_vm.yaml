@@ -1,0 +1,8 @@
+# One VM defined in YAML (requires: pip install pyyaml)
+name: alpine-lab
+cpus: 1
+memory: 512M
+disk: 4G
+display: window
+# iso: C:\Users\you\Downloads\alpine-virt-3.24.4-x86_64.iso
+start: false

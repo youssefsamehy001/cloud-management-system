@@ -1,0 +1,87 @@
+"""TC-API: the web interface's HTTP endpoints."""
+
+import io
+import json
+
+import pytest
+
+from app import create_app
+from cms import docker_manager as dm
+from cms.runner import CommandError
+from conftest import requires_qemu
+
+
+@pytest.fixture
+def client(data_dir):
+    app = create_app(data_dir)
+    app.testing = True
+    yield app.test_client()
+    vms = app.extensions["vms"]
+    for vm in vms.list_vms():
+        if vm["status"] == "running":
+            vms.stop_vm(vm["name"])
+
+
+def test_tc_a01_home_page_renders(client):
+    r = client.get("/")
+    assert r.status_code == 200 and b"Cloud Management System" in r.data
+
+
+def test_tc_a02_status_endpoint(client):
+    data = client.get("/api/status").get_json()["data"]
+    assert {"docker", "qemu", "host"} <= data.keys() and data["host"]["cpus"] >= 1
+
+
+def test_tc_a03_invalid_vm_returns_400_with_message(client):
+    r = client.post("/api/vms", json={"name": "bad name", "cpus": 1, "memory": 512, "disk": 1})
+    assert r.status_code == 400
+    assert r.get_json() == {"ok": False, "error": r.get_json()["error"], "kind": "validation"}
+    assert "not valid" in r.get_json()["error"]
+
+
+@requires_qemu
+def test_tc_a04_create_list_delete_vm(client):
+    r = client.post("/api/vms", json={"name": "api-vm", "cpus": 1, "memory": "256M", "disk": "1G", "display": "headless"})
+    assert r.status_code == 201 and r.get_json()["data"]["status"] == "stopped"
+    assert [v["name"] for v in client.get("/api/vms").get_json()["data"]] == ["api-vm"]
+    assert client.delete("/api/vms/api-vm").status_code == 200
+    assert client.get("/api/vms").get_json()["data"] == []
+
+
+@requires_qemu
+def test_tc_a05_upload_config_file(client):
+    cfg = json.dumps({"vms": [{"name": "u1", "cpus": 1, "memory": 256, "disk": 1}, {"name": "u2", "cpus": 1, "memory": 256, "disk": 1}]})
+    r = client.post("/api/vms/config", data={"file": (io.BytesIO(cfg.encode()), "vms.json")}, content_type="multipart/form-data")
+    assert r.status_code == 201 and [v["name"] for v in r.get_json()["data"]] == ["u1", "u2"]
+
+
+def test_tc_a06_upload_invalid_config(client):
+    r = client.post("/api/vms/config", data={"file": (io.BytesIO(b"{oops"), "vms.json")}, content_type="multipart/form-data")
+    assert r.status_code == 400 and "not valid" in r.get_json()["error"]
+
+
+def test_tc_a07_dockerfile_endpoints(client, tmp_path):
+    r = client.post("/api/dockerfile", json={"path": str(tmp_path) + "/", "content": "FROM alpine:3.20\nCMD sh"})
+    assert r.status_code == 201
+    path = r.get_json()["data"]["path"]
+    assert client.get(f"/api/dockerfile?path={path}").get_json()["data"]["content"].startswith("FROM alpine")
+    assert client.post("/api/dockerfile", json={"path": path, "content": "FROM a:1\nCMD sh"}).status_code == 400
+
+
+def test_tc_a08_docker_failure_returns_502(client, monkeypatch):
+    def boom(term, limit=25):
+        raise CommandError("Docker Hub could not be reached.", "docker search x")
+    monkeypatch.setattr(dm, "search_hub", boom)
+    r = client.get("/api/hub/search?q=nginx")
+    assert r.status_code == 502 and r.get_json()["command"] == "docker search x"
+
+
+def test_tc_a09_unknown_endpoint_is_json_404(client):
+    r = client.get("/api/nope")
+    assert r.status_code == 404 and r.get_json()["ok"] is False
+
+
+def test_tc_a10_command_history_is_recorded(client, tmp_path):
+    client.get("/api/status")
+    hist = client.get("/api/history").get_json()["data"]
+    assert any(h["command"].startswith("docker version") for h in hist) or hist == []

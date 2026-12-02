@@ -1,0 +1,117 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.1.1, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /home/claude/cloud-manager
+plugins: anyio-4.15.1, platformdirs-4.13.5, cov-7.1.0
+collecting ... collected 95 items
+
+tests/test_api.py::test_tc_a01_home_page_renders PASSED                  [  1%]
+tests/test_api.py::test_tc_a02_status_endpoint PASSED                    [  2%]
+tests/test_api.py::test_tc_a03_invalid_vm_returns_400_with_message PASSED [  3%]
+tests/test_api.py::test_tc_a04_create_list_delete_vm PASSED              [  4%]
+tests/test_api.py::test_tc_a05_upload_config_file PASSED                 [  5%]
+tests/test_api.py::test_tc_a06_upload_invalid_config PASSED              [  6%]
+tests/test_api.py::test_tc_a07_dockerfile_endpoints PASSED               [  7%]
+tests/test_api.py::test_tc_a08_docker_failure_returns_502 PASSED         [  8%]
+tests/test_api.py::test_tc_a09_unknown_endpoint_is_json_404 PASSED       [  9%]
+tests/test_api.py::test_tc_a10_command_history_is_recorded PASSED        [ 10%]
+tests/test_docker_manager.py::test_tc_d01_create_dockerfile_in_folder PASSED [ 11%]
+tests/test_docker_manager.py::test_tc_d02_dockerfile_must_start_with_from PASSED [ 12%]
+tests/test_docker_manager.py::test_tc_d03_dockerfile_warnings PASSED     [ 13%]
+tests/test_docker_manager.py::test_tc_d04_existing_dockerfile_not_overwritten PASSED [ 14%]
+tests/test_docker_manager.py::test_tc_d05_templates_are_valid PASSED     [ 15%]
+tests/test_docker_manager.py::test_tc_d06_list_images_parses_json PASSED [ 16%]
+tests/test_docker_manager.py::test_tc_d07_search_local_images[myapp-expected0] PASSED [ 17%]
+tests/test_docker_manager.py::test_tc_d07_search_local_images[myapp:1-expected1] PASSED [ 18%]
+tests/test_docker_manager.py::test_tc_d07_search_local_images[:latest-expected2] PASSED [ 20%]
+tests/test_docker_manager.py::test_tc_d07_search_local_images[NGINX-expected3] PASSED [ 21%]
+tests/test_docker_manager.py::test_tc_d07_search_local_images[redis-expected4] PASSED [ 22%]
+tests/test_docker_manager.py::test_tc_d08_list_running_containers PASSED [ 23%]
+tests/test_docker_manager.py::test_tc_d09_stop_container_by_name_or_prefix PASSED [ 24%]
+tests/test_docker_manager.py::test_tc_d10_search_docker_hub PASSED       [ 25%]
+tests/test_docker_manager.py::test_tc_d11_pull_adds_latest_and_reads_digest PASSED [ 26%]
+tests/test_docker_manager.py::test_tc_d12_daemon_not_running_message PASSED [ 27%]
+tests/test_docker_manager.py::test_tc_d13_hub_unreachable_and_unknown_image PASSED [ 28%]
+tests/test_docker_manager.py::test_tc_d14_build_validates_inputs PASSED  [ 29%]
+tests/test_docker_manager.py::test_tc_d15_full_docker_workflow PASSED    [ 30%]
+tests/test_docker_manager.py::test_tc_d16_build_error_is_reported PASSED [ 31%]
+tests/test_validators.py::test_tc_v01_memory_sizes_are_parsed[2048-2048_0] PASSED [ 32%]
+tests/test_validators.py::test_tc_v01_memory_sizes_are_parsed[2048-2048_1] PASSED [ 33%]
+tests/test_validators.py::test_tc_v01_memory_sizes_are_parsed[2G-2048] PASSED [ 34%]
+tests/test_validators.py::test_tc_v01_memory_sizes_are_parsed[2GB-2048] PASSED [ 35%]
+tests/test_validators.py::test_tc_v01_memory_sizes_are_parsed[512M-512] PASSED [ 36%]
+tests/test_validators.py::test_tc_v01_memory_sizes_are_parsed[1.5G-1536] PASSED [ 37%]
+tests/test_validators.py::test_tc_v01_memory_sizes_are_parsed[2 GiB-2048] PASSED [ 38%]
+tests/test_validators.py::test_tc_v02_disk_sizes_are_parsed[20-20_0] PASSED [ 40%]
+tests/test_validators.py::test_tc_v02_disk_sizes_are_parsed[20-20_1] PASSED [ 41%]
+tests/test_validators.py::test_tc_v02_disk_sizes_are_parsed[20G-20] PASSED [ 42%]
+tests/test_validators.py::test_tc_v02_disk_sizes_are_parsed[1T-1024] PASSED [ 43%]
+tests/test_validators.py::test_tc_v02_disk_sizes_are_parsed[2048M-2] PASSED [ 44%]
+tests/test_validators.py::test_tc_v03_bad_sizes_are_rejected[lots] PASSED [ 45%]
+tests/test_validators.py::test_tc_v03_bad_sizes_are_rejected[] PASSED    [ 46%]
+tests/test_validators.py::test_tc_v03_bad_sizes_are_rejected[-1G] PASSED [ 47%]
+tests/test_validators.py::test_tc_v03_bad_sizes_are_rejected[2X] PASSED  [ 48%]
+tests/test_validators.py::test_tc_v03_bad_sizes_are_rejected[None] PASSED [ 49%]
+tests/test_validators.py::test_tc_v03_bad_sizes_are_rejected[True] PASSED [ 50%]
+tests/test_validators.py::test_tc_v04_cpu_limits PASSED                  [ 51%]
+tests/test_validators.py::test_tc_v05_memory_limits PASSED               [ 52%]
+tests/test_validators.py::test_tc_v06_disk_limits PASSED                 [ 53%]
+tests/test_validators.py::test_tc_v07_valid_names[web] PASSED            [ 54%]
+tests/test_validators.py::test_tc_v07_valid_names[web-server] PASSED     [ 55%]
+tests/test_validators.py::test_tc_v07_valid_names[db_01] PASSED          [ 56%]
+tests/test_validators.py::test_tc_v07_valid_names[vm.test] PASSED        [ 57%]
+tests/test_validators.py::test_tc_v07_valid_names[A1] PASSED             [ 58%]
+tests/test_validators.py::test_tc_v08_invalid_names[] PASSED             [ 60%]
+tests/test_validators.py::test_tc_v08_invalid_names[  ] PASSED           [ 61%]
+tests/test_validators.py::test_tc_v08_invalid_names[bad name] PASSED     [ 62%]
+tests/test_validators.py::test_tc_v08_invalid_names[-start] PASSED       [ 63%]
+tests/test_validators.py::test_tc_v08_invalid_names[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa] PASSED [ 64%]
+tests/test_validators.py::test_tc_v08_invalid_names[x/y] PASSED          [ 65%]
+tests/test_validators.py::test_tc_v08_invalid_names[rm;ls] PASSED        [ 66%]
+tests/test_validators.py::test_tc_v09_valid_image_references[nginx] PASSED [ 67%]
+tests/test_validators.py::test_tc_v09_valid_image_references[nginx:alpine] PASSED [ 68%]
+tests/test_validators.py::test_tc_v09_valid_image_references[user/app:1.0] PASSED [ 69%]
+tests/test_validators.py::test_tc_v09_valid_image_references[localhost:5000/team/app:v2] PASSED [ 70%]
+tests/test_validators.py::test_tc_v09_valid_image_references[my-app_2:latest] PASSED [ 71%]
+tests/test_validators.py::test_tc_v10_invalid_image_references[] PASSED  [ 72%]
+tests/test_validators.py::test_tc_v10_invalid_image_references[MyApp] PASSED [ 73%]
+tests/test_validators.py::test_tc_v10_invalid_image_references[app:] PASSED [ 74%]
+tests/test_validators.py::test_tc_v10_invalid_image_references[app::1] PASSED [ 75%]
+tests/test_validators.py::test_tc_v10_invalid_image_references[with space] PASSED [ 76%]
+tests/test_validators.py::test_tc_v10_invalid_image_references[app:tag with space] PASSED [ 77%]
+tests/test_validators.py::test_tc_v11_search_terms PASSED                [ 78%]
+tests/test_vm_manager.py::test_tc_vm01_interactive_input_with_aliases PASSED [ 80%]
+tests/test_vm_manager.py::test_tc_vm02_missing_fields_are_reported PASSED [ 81%]
+tests/test_vm_manager.py::test_tc_vm03_unknown_setting_is_rejected PASSED [ 82%]
+tests/test_vm_manager.py::test_tc_vm04_bad_display_and_missing_iso PASSED [ 83%]
+tests/test_vm_manager.py::test_tc_vm05_sample_json_config_file PASSED    [ 84%]
+tests/test_vm_manager.py::test_tc_vm06_yaml_config PASSED                [ 85%]
+tests/test_vm_manager.py::test_tc_vm07_malformed_json_reports_line PASSED [ 86%]
+tests/test_vm_manager.py::test_tc_vm08_duplicate_names_in_file PASSED    [ 87%]
+tests/test_vm_manager.py::test_tc_vm09_invalid_example_file_names_the_problem PASSED [ 88%]
+tests/test_vm_manager.py::test_tc_vm10_config_file_not_found PASSED      [ 89%]
+tests/test_vm_manager.py::test_tc_vm11_qemu_command_line PASSED          [ 90%]
+tests/test_vm_manager.py::test_tc_vm12_kvm_requested_but_unavailable PASSED [ 91%]
+tests/test_vm_manager.py::test_tc_vm13_create_vm_creates_qcow2_disk PASSED [ 92%]
+tests/test_vm_manager.py::test_tc_vm14_duplicate_vm_name_rejected PASSED [ 93%]
+tests/test_vm_manager.py::test_tc_vm15_start_and_stop_vm PASSED          [ 94%]
+tests/test_vm_manager.py::test_tc_vm16_create_from_config_and_delete PASSED [ 95%]
+tests/test_vm_manager.py::test_tc_vm17_missing_disk_is_reported_on_start PASSED [ 96%]
+tests/test_vm_manager.py::test_tc_vm18_unknown_vm_operations PASSED      [ 97%]
+tests/test_vm_manager.py::test_tc_vm19_missing_qemu_gives_clear_error PASSED [ 98%]
+tests/test_vm_manager.py::test_tc_vm20_corrupt_registry_is_recovered PASSED [100%]
+
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.13.18-final-0 _______________
+
+Name                    Stmts   Miss  Cover
+-------------------------------------------
+app.py                    149     46    69%
+cms/__init__.py             1      0   100%
+cms/docker_manager.py     196     27    86%
+cms/runner.py              78     15    81%
+cms/validators.py         109     15    86%
+cms/vm_manager.py         336     80    76%
+-------------------------------------------
+TOTAL                     869    183    79%
+============================= 95 passed in 14.05s ==============================
